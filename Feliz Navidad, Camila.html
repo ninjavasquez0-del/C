@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feliz Navidad, Camila</title>
+<meta name="claude:search" content="Tarjeta navideña animada y romántica en español. Al tocar el botón se enciende un árbol de luces que gira, con nieve, corazones flotantes y un mensaje de Feliz Navidad. Es una felicitación o postal animada.">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--noche:#080a1c;--ciruela:#2e1340;--oro:#f5d08a;--texto:#fbeee6;--rosa:#ff8fab;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 35%,var(--ciruela),var(--noche) 72%) var(--noche);color:var(--texto);font-family:Georgia,'Times New Roman',serif;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+p{margin:.9vh 0;font-style:italic;font-size:clamp(14px,min(4.3vw,2.3vh),21px);line-height:1.45}
+h1{font:400 clamp(36px,min(12vw,6.8vh),76px)/1.12 'Great Vibes',cursive;color:var(--oro);margin:0 0 .8vh;text-shadow:0 0 24px #f5d08a77}
+.firma{font:400 clamp(24px,min(7vw,3.8vh),38px) 'Great Vibes',cursive;color:var(--rosa)}
+#msg{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 2vh);text-shadow:0 1px 8px #000b;pointer-events:none}
+#msg>*{opacity:0;transform:translateY(12px);transition:opacity 1.8s,transform 1.8s}
+.on #msg>*{opacity:1;transform:none}
+.on #msg>:nth-child(1){transition-delay:2.8s}
+.on #msg>:nth-child(2){transition-delay:4.4s}
+.on #msg>:nth-child(3){transition-delay:6.4s}
+.on #msg>:nth-child(4){transition-delay:8.4s}
+#intro{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 1s,visibility 1s}
+.on #intro{opacity:0;visibility:hidden}
+.para{font:400 clamp(48px,14vw,90px) 'Great Vibes',cursive;color:var(--oro);margin:0 0 28px}
+button{font:italic 19px Georgia,serif;color:#fff;background:linear-gradient(135deg,#b3254f,#6f1440);border:1px solid var(--oro);border-radius:99px;padding:15px 36px;cursor:pointer;animation:latir 1.8s ease-in-out infinite}
+button:focus-visible{outline:2px solid var(--oro);outline-offset:5px}
+@keyframes latir{50%{transform:scale(1.06);box-shadow:0 0 30px #ff6f9199}}
+@media (prefers-reduced-motion:reduce){button{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="intro">
+  <p class="para">Para Camila</p>
+  <button id="abrir">Abre tu regalo ♥</button>
+</div>
+<div id="msg">
+  <h1>Feliz Navidad,<br>Camila</h1>
+  <p>Entre todas las luces de esta noche,<br>la que más brilla para mí eres tú.</p>
+  <p>Mi mejor regalo no está bajo el árbol:<br>es tenerte en mi vida.</p>
+  <p class="firma">Con todo mi amor ♥</p>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),msg=document.getElementById('msg');
+let W,H,DPR,abierto=0,antes=0,corazones=[];
+const azar=Math.random;
+
+function ajustar(){
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  W=c.clientWidth;H=c.clientHeight;
+  c.width=W*DPR;c.height=H*DPR;
+}
+addEventListener('resize',ajustar);ajustar();
+
+function destello(color){
+  const s=document.createElement('canvas');s.width=s.height=64;
+  const g=s.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);
+  r.addColorStop(0,'#ffffff');r.addColorStop(.18,color);r.addColorStop(.5,color+'44');r.addColorStop(1,color+'00');
+  g.fillStyle=r;g.fillRect(0,0,64,64);
+  return s;
+}
+const [verde,oro,rosa]=['#2fc484','#ffc457','#ff5c85'].map(destello);
+
+const luces=[];
+for(let i=0;i<650;i++){
+  const t=Math.sqrt(azar()),n=azar(),adorno=n<.12;
+  luces.push({t,a:azar()*6.283,r:t*(.6+.4*((t*5)%1))*(.8+azar()*.2),
+    s:n<.06?rosa:adorno?oro:verde,k:adorno?13:6+azar()*4,f:azar()*6.283});
+}
+for(let i=0;i<150;i++){
+  const t=i/150;
+  luces.push({t,a:t*28,r:t*1.04,s:oro,k:7,f:i*.4});
+}
+const nieve=Array.from({length:130},()=>({x:azar(),y:azar(),r:.6+azar()*2,v:.3+azar()*.9,f:azar()*6}));
+const cielo=Array.from({length:90},()=>({x:azar(),y:azar()*.75,r:.6+azar()*1.4,f:azar()*6}));
+
+function estrella(cx,cy,r,T){
+  x.save();x.translate(cx,cy);
+  x.shadowColor='#ffd27a';x.shadowBlur=28+12*Math.sin(T*2.5);x.fillStyle='#ffe6a8';
+  x.beginPath();
+  for(let i=0;i<10;i++){
+    const q=i*Math.PI/5-Math.PI/2,k=i%2?r*.45:r;
+    x.lineTo(Math.cos(q)*k,Math.sin(q)*k);
+  }
+  x.fill();x.restore();
+}
+
+function corazon(cx,cy,s){
+  x.beginPath();x.moveTo(cx,cy+s*.9);
+  x.bezierCurveTo(cx-s*1.5,cy-s*.1,cx-s*.7,cy-s*1.2,cx,cy-s*.4);
+  x.bezierCurveTo(cx+s*.7,cy-s*1.2,cx+s*1.5,cy-s*.1,cx,cy+s*.9);
+  x.fill();
+}
+function nuevo(px,py){
+  corazones.push({x:px,y:py,v:.6+azar(),s:5+azar()*7,f:azar()*6,vida:1});
+}
+
+function dibujar(ahora){
+  const T=ahora/1000,dt=Math.min(3,(ahora-antes)/16.7);antes=ahora;
+  x.setTransform(DPR,0,0,DPR,0,0);x.clearRect(0,0,W,H);
+  x.fillStyle='#fff';
+  for(const e of cielo){
+    x.globalAlpha=.2+.25*(1+Math.sin(T*1.5+e.f));
+    x.fillRect(e.x*W,e.y*H,e.r,e.r);
+  }
+  if(abierto){
+    const p=Math.min(1,(ahora-abierto)/3200);
+    const arriba=Math.max(24,H*.07),h=Math.max(120,msg.offsetTop-arriba-24);
+    const R=Math.min(h*.4,W*.42),u=h/400,cx=W/2;
+    if(p>.05){x.globalAlpha=1;x.fillStyle='#6d4030';x.fillRect(cx-9*u,arriba+h*.92,18*u,h*.08);}
+    x.globalCompositeOperation='lighter';
+    for(const l of luces){
+      if(l.t<1-p)continue;
+      const a=l.a+T*.35,z=Math.sin(a),d=l.k*u*(1+z*.25)*(1+.2*Math.sin(T*3+l.f))+1;
+      x.globalAlpha=.55+.4*z;
+      x.drawImage(l.s,cx+Math.cos(a)*l.r*R-d,arriba+l.t*h*.92+z*l.r*R*.12-d,d*2,d*2);
+    }
+    x.globalCompositeOperation='source-over';x.globalAlpha=1;
+    if(p===1)estrella(cx,arriba,13*u+5,T);
+    if(azar()<.04*dt)nuevo(azar()*W,H+12);
+  }
+  x.fillStyle='#fff';x.globalAlpha=.7;
+  for(const n of nieve){
+    n.y+=n.v*dt/H;
+    if(n.y>1.02){n.y=-.02;n.x=azar();}
+    x.beginPath();x.arc(n.x*W+Math.sin(T+n.f)*14,n.y*H,n.r,0,6.283);x.fill();
+  }
+  x.fillStyle='#ff6f91';
+  corazones=corazones.filter(o=>o.vida>0);
+  for(const o of corazones){
+    o.y-=o.v*dt;o.vida-=.004*dt;
+    x.globalAlpha=Math.max(0,o.vida)*.85;
+    corazon(o.x+Math.sin(T*1.5+o.f)*12,o.y,o.s);
+  }
+  x.globalAlpha=1;
+  requestAnimationFrame(dibujar);
+}
+requestAnimationFrame(dibujar);
+
+document.getElementById('abrir').onclick=()=>{
+  abierto=performance.now();
+  document.body.classList.add('on');
+  for(let i=0;i<30;i++)nuevo(W/2+(azar()-.5)*180,H*.55+azar()*100);
+};
+addEventListener('pointerdown',e=>{
+  if(abierto&&performance.now()-abierto>500)
+    for(let i=0;i<6;i++)nuevo(e.clientX+(azar()-.5)*40,e.clientY+(azar()-.5)*30);
+});
+</script>
+</body>
+</html>
